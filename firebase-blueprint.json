@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "user": {
+      "title": "User",
+      "description": "User profile and role information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "user"] },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "product": {
+      "title": "Product",
+      "description": "Cosmetic product details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name_en": { "type": "string" },
+        "name_ar": { "type": "string" },
+        "description_en": { "type": "string" },
+        "description_ar": { "type": "string" },
+        "price": { "type": "number" },
+        "category": { "type": "string" },
+        "brand": { "type": "string" },
+        "image": { "type": "string" },
+        "is_new": { "type": "boolean" },
+        "stock": { "type": "number" }
+      },
+      "required": ["name_en", "name_ar", "price", "category", "brand", "image"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "Customer order details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "items": { "type": "array" },
+        "total": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "processing", "shipped", "delivered", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "shippingInfo": { "type": "object" }
+      },
+      "required": ["userId", "items", "total", "status", "createdAt", "shippingInfo"]
+    },
+    "review": {
+      "title": "Review",
+      "description": "Product review and rating",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "productId": { "type": "string" },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userPhoto": { "type": "string" },
+        "rating": { "type": "number" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "userId", "rating", "comment", "createdAt"]
+    },
+    "setting": {
+      "title": "Setting",
+      "description": "Website global settings",
+      "type": "object",
+      "properties": {
+        "logo_url": { "type": "string" },
+        "hero_en_title": { "type": "string" },
+        "hero_ar_title": { "type": "string" },
+        "hero_en_desc": { "type": "string" },
+        "hero_ar_desc": { "type": "string" },
+        "hero_en_image": { "type": "string" },
+        "hero_ar_image": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "user",
+      "description": "User profiles"
+    },
+    "/products/{productId}": {
+      "schema": "product",
+      "description": "Product catalog"
+    },
+    "/orders/{orderId}": {
+      "schema": "order",
+      "description": "Customer orders"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "review",
+      "description": "Product reviews"
+    },
+    "/settings/global": {
+      "schema": "setting",
+      "description": "Global website settings"
+    }
+  }
+}

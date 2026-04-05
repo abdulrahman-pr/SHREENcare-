@@ -1,0 +1,132 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Fields:
+//   - uid: string (required)
+//   - email: string (required)
+//   - role: string (required, 'admin' | 'user')
+//   - displayName: string
+//   - photoURL: string
+//
+// Collection: products
+// Fields:
+//   - name_en: string (required)
+//   - name_ar: string (required)
+//   - description_en: string
+//   - description_ar: string
+//   - price: number (required)
+//   - category: string (required)
+//   - brand: string (required)
+//   - image: string (required)
+//   - is_new: boolean
+//   - stock: number
+//
+// Collection: orders
+// Fields:
+//   - userId: string (required)
+//   - items: list (required)
+//   - total: number (required)
+//   - status: string (required)
+//   - createdAt: timestamp (required)
+//   - shippingInfo: map (required)
+//
+// Collection: settings
+// Fields:
+//   - logo_url: string
+//   - hero_en_title: string
+//   - hero_ar_title: string
+//   - hero_en_desc: string
+//   - hero_ar_desc: string
+//   - hero_en_image: string
+//   - hero_ar_image: string
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+         (request.auth.token.email == "aboodatorad@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['admin', 'user'];
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name_en', 'name_ar', 'price', 'category', 'brand', 'image']) &&
+             data.name_en is string && data.name_en.size() < 200 &&
+             data.name_ar is string && data.name_ar.size() < 200 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string &&
+             data.brand is string &&
+             data.image is string;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['userId', 'items', 'total', 'status', 'createdAt', 'shippingInfo']) &&
+             data.userId == request.auth.uid &&
+             data.total is number &&
+             data.status in ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll(['productId', 'userId', 'rating', 'comment', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() < 1000;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == 'user' || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && (request.resource.data.role == resource.data.role || isAdmin());
+    }
+
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidOrder(request.resource.data);
+      allow update: if isAdmin();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated() && isValidReview(request.resource.data);
+      allow delete: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

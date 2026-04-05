@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #ec4899; /* pink-500 */
+  --color-primary-light: #f472b6; /* pink-400 */
+  --color-primary-dark: #db2777; /* pink-600 */
+  --color-accent: #f0abfc; /* fuchsia-300 */
+}
+
+@layer base {
+  body {
+    @apply bg-white text-gray-900 transition-colors duration-300;
+  }
+  .dark body {
+    @apply bg-gray-950 text-gray-100;
+  }
+}
+
+@layer components {
+  .pink-gradient {
+    @apply bg-gradient-to-r from-pink-400 via-rose-400 to-fuchsia-500;
+  }
+  .pink-gradient-text {
+    @apply bg-gradient-to-r from-pink-500 via-rose-500 to-fuchsia-600 bg-clip-text text-transparent;
+  }
+  .card-shadow {
+    @apply shadow-lg hover:shadow-xl transition-shadow duration-300;
+  }
+}
